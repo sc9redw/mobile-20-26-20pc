@@ -1,0 +1,1148 @@
+-- LocalScript в StarterPlayerScripts
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ================= НАСТРОЙКИ И КЛЮЧИ =================
+local OWNER_NAME = "kwitypae"
+local VALID_KEYS = {
+    ["FLEX-WEEK-N7R3"] = {days = 7},
+    ["FLEX-MONTH-M4K2"] = {days = 30},
+    ["FLEX-FOREVER-Z8P1"] = {days = 9999}
+}
+
+local function getDaysLeft()
+    local expiry = player:GetAttribute("FlexNoteExpiry") or 0
+    if expiry == 0 then return 0 end
+    local left = math.ceil((expiry - os.time()) / 86400)
+    return math.max(0, left)
+end
+
+local function isStillValid()
+    return player:GetAttribute("FlexNoteUnlocked") == true and getDaysLeft() > 0
+end
+
+-- ================= ПРОВЕРКА ДОСТУПА =================
+local unlocked = isStillValid()
+if not unlocked then player:SetAttribute("FlexNoteUnlocked", false) end
+
+-- ================= ОСНОВНОЙ GUI =================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FlexNoteUI"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- ================= ЭКРАН БЛОКИРОВКИ =================
+local lockScreen = Instance.new("Frame")
+lockScreen.Size = UDim2.new(0, 320, 0, 220)
+lockScreen.Position = UDim2.new(0.5, -160, 0.5, -110)
+lockScreen.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+lockScreen.BorderSizePixel = 0
+lockScreen.Visible = not unlocked
+lockScreen.Parent = screenGui
+
+local lockCorner = Instance.new("UICorner")
+lockCorner.CornerRadius = UDim.new(0, 12)
+lockCorner.Parent = lockScreen
+
+local lockStroke = Instance.new("UIStroke")
+lockStroke.Color = Color3.fromRGB(255, 220, 0)
+lockStroke.Thickness = 2
+lockStroke.Parent = lockScreen
+
+local lockTitle = Instance.new("TextLabel")
+lockTitle.Size = UDim2.new(1, 0, 0, 40)
+lockTitle.Position = UDim2.new(0, 0, 0, 15)
+lockTitle.BackgroundTransparency = 1
+lockTitle.Text = "FLEXNOTE • АКТИВАЦИЯ"
+lockTitle.TextColor3 = Color3.fromRGB(255, 220, 0)
+lockTitle.Font = Enum.Font.GothamBold
+lockTitle.TextSize = 16
+lockTitle.Parent = lockScreen
+
+local lockSub = Instance.new("TextLabel")
+lockSub.Size = UDim2.new(1, -20, 0, 30)
+lockSub.Position = UDim2.new(0, 10, 0, 50)
+lockSub.BackgroundTransparency = 1
+lockSub.Text = "Введите ключ для доступа"
+lockSub.TextColor3 = Color3.fromRGB(180, 180, 180)
+lockSub.Font = Enum.Font.Gotham
+lockSub.TextSize = 12
+lockSub.Parent = lockScreen
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(1, -40, 0, 40)
+keyBox.Position = UDim2.new(0, 20, 0, 85)
+keyBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+keyBox.Text = ""
+keyBox.PlaceholderText = "FLEX-..."
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+keyBox.Font = Enum.Font.GothamMedium
+keyBox.TextSize = 14
+keyBox.BorderSizePixel = 0
+keyBox.ClearTextOnFocus = false
+keyBox.Parent = lockScreen
+
+local kbCorner = Instance.new("UICorner")
+kbCorner.CornerRadius = UDim.new(0, 8)
+kbCorner.Parent = keyBox
+
+local keyStatus = Instance.new("TextLabel")
+keyStatus.Size = UDim2.new(1, -40, 0, 20)
+keyStatus.Position = UDim2.new(0, 20, 0, 128)
+keyStatus.BackgroundTransparency = 1
+keyStatus.Text = ""
+keyStatus.TextColor3 = Color3.fromRGB(255, 80, 80)
+keyStatus.Font = Enum.Font.Gotham
+keyStatus.TextSize = 11
+keyStatus.Parent = lockScreen
+
+local activateBtn = Instance.new("TextButton")
+activateBtn.Size = UDim2.new(1, -40, 0, 40)
+activateBtn.Position = UDim2.new(0, 20, 0, 155)
+activateBtn.BackgroundColor3 = Color3.fromRGB(255, 220, 0)
+activateBtn.Text = "Активировать"
+activateBtn.TextColor3 = Color3.fromRGB(20, 20, 20)
+activateBtn.Font = Enum.Font.GothamBold
+activateBtn.TextSize = 14
+activateBtn.BorderSizePixel = 0
+activateBtn.Parent = lockScreen
+
+local abCorner = Instance.new("UICorner")
+abCorner.CornerRadius = UDim.new(0, 8)
+abCorner.Parent = activateBtn
+
+-- ================= МЕНЮ =================
+local menu = Instance.new("Frame")
+menu.Size = UDim2.new(0, 600, 0, 400)
+menu.Position = UDim2.new(0.5, -300, 0.5, -200)
+menu.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+menu.BorderSizePixel = 0
+menu.Visible = false
+menu.Parent = screenGui
+
+local menuCorner = Instance.new("UICorner")
+menuCorner.CornerRadius = UDim.new(0, 12)
+menuCorner.Parent = menu
+
+local menuStroke = Instance.new("UIStroke")
+menuStroke.Color = Color3.fromRGB(50, 50, 50)
+menuStroke.Thickness = 1
+menuStroke.Parent = menu
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 40)
+topBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+topBar.BorderSizePixel = 0
+topBar.Parent = menu
+local topCorner = Instance.new("UICorner")
+topCorner.CornerRadius = UDim.new(0, 12)
+topCorner.Parent = topBar
+
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(1, -40, 1, 0)
+titleText.Position = UDim2.new(0, 15, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Text = "FLEXNOTE v4.7.0"
+titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleText.Font = Enum.Font.GothamBold
+titleText.TextSize = 14
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Parent = topBar
+
+-- ================= КНОПКА (Иконка) =================
+local openBtn = Instance.new("ImageButton")
+openBtn.Size = UDim2.new(0, 50, 0, 50)
+openBtn.Position = UDim2.new(0, 20, 0.5, -25)
+openBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+openBtn.Image = "rbxassetid://112654661661642"
+openBtn.ImageColor3 = Color3.fromRGB(255, 255, 255)
+openBtn.BorderSizePixel = 0
+openBtn.Visible = unlocked
+openBtn.Parent = screenGui
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(1, 0)
+btnCorner.Parent = openBtn
+
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = Color3.fromRGB(200, 200, 200)
+btnStroke.Thickness = 2
+btnStroke.Parent = openBtn
+
+-- ================= ЛОГИКА АКТИВАЦИИ =================
+local function unlockWithKey(key)
+    local info = VALID_KEYS[key]
+    local days = info.days
+    local expiry = (days >= 9999) and 99999999999 or (os.time() + (days * 86400))
+    
+    player:SetAttribute("FlexNoteUnlocked", true)
+    player:SetAttribute("FlexNoteKey", key)
+    player:SetAttribute("FlexNoteExpiry", expiry)
+    
+    lockScreen.Visible = false
+    openBtn.Visible = true
+    print("✅ Ключ активирован. Осталось дней: " .. getDaysLeft())
+end
+
+activateBtn.MouseButton1Click:Connect(function()
+    local entered = string.upper(string.gsub(keyBox.Text, "%s+", ""))
+    if VALID_KEYS[entered] then
+        keyStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+        keyStatus.Text = "Ключ принят! Загрузка..."
+        task.wait(0.5)
+        unlockWithKey(entered)
+    else
+        keyStatus.TextColor3 = Color3.fromRGB(255, 80, 80)
+        keyStatus.Text = "Неверный ключ. Попробуйте снова."
+        keyBox.Text = ""
+    end
+end)
+
+keyBox.FocusLost:Connect(function(enter)
+    if enter then activateBtn:Fire("MouseButton1Click") end
+end)
+
+-- ================= ЛЕВАЯ ПАНЕЛЬ =================
+local sideBar = Instance.new("Frame")
+sideBar.Size = UDim2.new(0, 150, 1, -80)
+sideBar.Position = UDim2.new(0, 10, 0, 45)
+sideBar.BackgroundTransparency = 1
+sideBar.Parent = menu
+
+local indicator = Instance.new("Frame")
+indicator.Size = UDim2.new(1, 0, 0, 40)
+indicator.Position = UDim2.new(0, 0, 0, 0)
+indicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+indicator.BorderSizePixel = 0
+indicator.ZIndex = 1
+indicator.Parent = sideBar
+
+local indCorner = Instance.new("UICorner")
+indCorner.CornerRadius = UDim.new(0, 6)
+indCorner.Parent = indicator
+
+-- Шестерёнка (Настройки)
+local gearBtn = Instance.new("TextButton")
+gearBtn.Size = UDim2.new(0, 40, 0, 40)
+gearBtn.Position = UDim2.new(0, 5, 0, -38)
+gearBtn.BackgroundTransparency = 1
+gearBtn.Text = "⚙️"
+gearBtn.TextSize = 22
+gearBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+gearBtn.ZIndex = 5
+gearBtn.Parent = menu
+
+local pages = {"main", "ESP", "gears", "computer", "home", "settings"}
+local buttons = {}
+
+local function switchPage(pageName, btn)
+    TweenService:Create(indicator, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+        Position = UDim2.new(0, 0, 0, btn.AbsolutePosition.Y - sideBar.AbsolutePosition.Y)
+    }):Play()
+
+    for _, p in ipairs(menu:GetDescendants()) do
+        if p:IsA("Frame") and p.Name:find("Page") then
+            p.Visible = false
+        end
+    end
+    local targetPage = menu:FindFirstChild(pageName .. "Page", true)
+    if targetPage then targetPage.Visible = true end
+end
+
+local settingsBtn = Instance.new("TextButton")
+settingsBtn.Size = UDim2.new(1, 0, 0, 40)
+settingsBtn.Position = UDim2.new(0, 0, 0, 0) 
+settingsBtn.BackgroundTransparency = 1
+settingsBtn.Parent = sideBar
+buttons["settings"] = settingsBtn
+settingsBtn.MouseButton1Click:Connect(function()
+    switchPage("settings", gearBtn)
+    gearBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+end)
+
+for i, pageName in ipairs(pages) do
+    if pageName ~= "settings" then
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 40)
+        btn.Position = UDim2.new(0, 0, 0, (i-1)*45)
+        btn.BackgroundTransparency = 1
+        btn.Text = string.upper(pageName)
+        btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 12
+        btn.TextXAlignment = Enum.TextXAlignment.Left
+        btn.ZIndex = 2
+        btn.Parent = sideBar
+
+        local padding = Instance.new("UIPadding")
+        padding.PaddingLeft = UDim.new(0, 10)
+        padding.Parent = btn
+
+        btn.MouseButton1Click:Connect(function()
+            for _, b in pairs(buttons) do
+                if b:IsA("TextButton") then b.TextColor3 = Color3.fromRGB(200, 200, 200) end
+            end
+            btn.TextColor3 = Color3.fromRGB(0, 0, 0)
+            gearBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+            switchPage(pageName, btn)
+        end)
+        buttons[pageName] = btn
+    end
+end
+
+-- Аватар и Ник внизу
+local userFrame = Instance.new("Frame")
+userFrame.Size = UDim2.new(1, 0, 0, 50)
+userFrame.Position = UDim2.new(0, 0, 1, -50)
+userFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+userFrame.Parent = sideBar
+local ufCorner = Instance.new("UICorner")
+ufCorner.CornerRadius = UDim.new(0, 8)
+ufCorner.Parent = userFrame
+
+local avatar = Instance.new("ImageLabel")
+avatar.Size = UDim2.new(0, 36, 0, 36)
+avatar.Position = UDim2.new(0, 7, 0.5, -18)
+avatar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+avatar.Image = "rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
+avatar.Parent = userFrame
+local avCorner = Instance.new("UICorner")
+avCorner.CornerRadius = UDim.new(1, 0)
+avCorner.Parent = avatar
+
+local nameLbl = Instance.new("TextLabel")
+nameLbl.Size = UDim2.new(1, -50, 1, -20)
+nameLbl.Position = UDim2.new(0, 50, 0, 5)
+nameLbl.BackgroundTransparency = 1
+nameLbl.Text = player.Name
+nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+nameLbl.Font = Enum.Font.GothamBold
+nameLbl.TextSize = 12
+nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+nameLbl.Parent = userFrame
+
+local subLbl = Instance.new("TextLabel")
+subLbl.Size = UDim2.new(1, -50, 1, -20)
+subLbl.Position = UDim2.new(0, 50, 0, 20)
+subLbl.BackgroundTransparency = 1
+subLbl.Text = "Не активирован"
+subLbl.TextColor3 = Color3.fromRGB(150, 150, 150)
+subLbl.Font = Enum.Font.Gotham
+subLbl.TextSize = 10
+subLbl.TextXAlignment = Enum.TextXAlignment.Left
+subLbl.Parent = userFrame
+
+-- Функция обновления текста срока
+local function updateDaysLabel()
+    if player:GetAttribute("FlexNoteUnlocked") then
+        local days = getDaysLeft()
+        if days > 0 then
+            subLbl.Text = days >= 9999 and "Forever" or (days .. " days left")
+            subLbl.TextColor3 = Color3.fromRGB(100, 255, 100)
+        else
+            subLbl.Text = "Expired"
+            subLbl.TextColor3 = Color3.fromRGB(255, 80, 80)
+        end
+    else
+        subLbl.Text = "Not activated"
+        subLbl.TextColor3 = Color3.fromRGB(150, 150, 150)
+    end
+end
+updateDaysLabel()
+
+task.spawn(function()
+    while true do
+        task.wait(60)
+        updateDaysLabel()
+        if player:GetAttribute("FlexNoteUnlocked") and getDaysLeft() <= 0 then
+            player:SetAttribute("FlexNoteUnlocked", false)
+            menu.Visible = false
+            openBtn.Visible = false
+            lockScreen.Visible = true
+        end
+    end
+end)
+
+-- ================= КОНТЕНТ =================
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -170, 1, -80)
+content.Position = UDim2.new(0, 160, 0, 45)
+content.BackgroundTransparency = 1
+content.Parent = menu
+
+-- Вспомогательная функция для переключателей
+local function createToggle(parent, text, yPos, func)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, 0, 0, 40)
+    toggleFrame.Position = UDim2.new(0, 0, 0, yPos)
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    toggleFrame.Parent = parent
+    local tfCorner = Instance.new("UICorner")
+    tfCorner.CornerRadius = UDim.new(0, 8)
+    tfCorner.Parent = toggleFrame
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -60, 1, 0)
+    lbl.Position = UDim2.new(0, 15, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = text
+    lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    lbl.Font = Enum.Font.GothamMedium
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = toggleFrame
+
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(0, 44, 0, 24)
+    toggleBtn.Position = UDim2.new(1, -59, 0.5, -12)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    toggleBtn.Text = ""
+    toggleBtn.Parent = toggleFrame
+    local tBtnCorner = Instance.new("UICorner")
+    tBtnCorner.CornerRadius = UDim.new(1, 0)
+    tBtnCorner.Parent = toggleBtn
+
+    local circle = Instance.new("Frame")
+    circle.Size = UDim2.new(0, 18, 0, 18)
+    circle.Position = UDim2.new(0, 3, 0.5, -9)
+    circle.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+    circle.Parent = toggleBtn
+    local cCorner = Instance.new("UICorner")
+    cCorner.CornerRadius = UDim.new(1, 0)
+    cCorner.Parent = circle
+
+    local isOn = false
+    toggleBtn.MouseButton1Click:Connect(function()
+        isOn = not isOn
+        if isOn then
+            TweenService:Create(circle, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+                Position = UDim2.new(1, -21, 0.5, -9),
+                BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            }):Play()
+            TweenService:Create(toggleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+            if func then func(true) end
+        else
+            TweenService:Create(circle, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+                Position = UDim2.new(0, 3, 0.5, -9),
+                BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+            }):Play()
+            TweenService:Create(toggleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(60, 60, 60)}):Play()
+            if func then func(false) end
+        end
+    end)
+end
+
+-- ================= СТРАНИЦА: MAIN =================
+local mainPage = Instance.new("Frame")
+mainPage.Name = "mainPage"
+mainPage.Size = UDim2.new(1, 0, 1, 0)
+mainPage.BackgroundTransparency = 1
+mainPage.Visible = true
+mainPage.Parent = content
+
+local profileImg = Instance.new("ImageLabel")
+profileImg.Size = UDim2.new(0, 80, 0, 80)
+profileImg.Position = UDim2.new(0.5, -40, 0, 0)
+profileImg.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+profileImg.Image = "rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
+profileImg.Parent = mainPage
+local piCorner = Instance.new("UICorner")
+piCorner.CornerRadius = UDim.new(1, 0)
+piCorner.Parent = profileImg
+
+local profileName = Instance.new("TextLabel")
+profileName.Size = UDim2.new(1, 0, 0, 20)
+profileName.Position = UDim2.new(0, 0, 0, 85)
+profileName.BackgroundTransparency = 1
+profileName.Text = player.Name
+profileName.TextColor3 = Color3.fromRGB(255, 255, 255)
+profileName.Font = Enum.Font.GothamBold
+profileName.TextSize = 16
+profileName.Parent = mainPage
+
+local profileStatus = Instance.new("TextLabel")
+profileStatus.Size = UDim2.new(1, 0, 0, 20)
+profileStatus.Position = UDim2.new(0, 0, 0, 105)
+profileStatus.BackgroundTransparency = 1
+profileStatus.Text = (player.Name == OWNER_NAME) and "OWNER" or "ONLINE"
+profileStatus.TextColor3 = (player.Name == OWNER_NAME) and Color3.fromRGB(255, 200, 0) or Color3.fromRGB(100, 255, 100)
+profileStatus.Font = Enum.Font.GothamBold
+profileStatus.TextSize = 12
+profileStatus.Parent = mainPage
+
+-- ПОИСК (внизу под статусом)
+local searchBox = Instance.new("TextBox")
+searchBox.Size = UDim2.new(1, 0, 0, 26)
+searchBox.Position = UDim2.new(0, 0, 0, 128)
+searchBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+searchBox.PlaceholderText = "🔍 Поиск функции..."
+searchBox.Text = ""
+searchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+searchBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextSize = 12
+searchBox.BorderSizePixel = 0
+searchBox.Parent = mainPage
+local sbCorner = Instance.new("UICorner")
+sbCorner.CornerRadius = UDim.new(0, 6)
+sbCorner.Parent = searchBox
+
+-- Функции MAIN
+local mainScroll = Instance.new("ScrollingFrame")
+mainScroll.Size = UDim2.new(1, 0, 1, -160)
+mainScroll.Position = UDim2.new(0, 0, 0, 158)
+mainScroll.BackgroundTransparency = 1
+mainScroll.BorderSizePixel = 0
+mainScroll.ScrollBarThickness = 4
+mainScroll.ScrollBarImageColor3 = Color3.fromRGB(255, 220, 0)
+mainScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+mainScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+mainScroll.Parent = mainPage
+
+-- FPS PLATE
+local fpsPlateEnabled = false
+local fpsPlateGui = nil
+local fpsPlateLabel = nil
+local fpsCheckConn = nil
+local fpsCounter = 0
+local fpsTimer = 0
+
+local function createFPSPlate()
+    if fpsPlateGui then return end
+    fpsPlateGui = Instance.new("ScreenGui")
+    fpsPlateGui.Name = "FPSPlateGui"
+    fpsPlateGui.ResetOnSpawn = false
+    fpsPlateGui.IgnoreGuiInset = true
+    fpsPlateGui.Parent = playerGui
+    
+    local plate = Instance.new("Frame")
+    plate.Size = UDim2.new(0, 80, 0, 30)
+    plate.Position = UDim2.new(0, 20, 0.5, 40)
+    plate.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    plate.BorderSizePixel = 0
+    plate.Parent = fpsPlateGui
+    local pc = Instance.new("UICorner")
+    pc.CornerRadius = UDim.new(0, 6)
+    pc.Parent = plate
+    local ps = Instance.new("UIStroke")
+    ps.Color = Color3.fromRGB(255, 220, 0)
+    ps.Thickness = 1
+    ps.Parent = plate
+    
+    fpsPlateLabel = Instance.new("TextLabel")
+    fpsPlateLabel.Size = UDim2.new(1, 0, 1, 0)
+    fpsPlateLabel.BackgroundTransparency = 1
+    fpsPlateLabel.Text = "FPS: 0"
+    fpsPlateLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+    fpsPlateLabel.Font = Enum.Font.GothamBold
+    fpsPlateLabel.TextSize = 14
+    fpsPlateLabel.Parent = plate
+end
+
+local function updateFPSCounter(dt)
+    if not fpsPlateEnabled then return end
+    fpsCounter = fpsCounter + 1
+    fpsTimer = fpsTimer + dt
+    if fpsTimer >= 1 then
+        if fpsPlateLabel then
+            fpsPlateLabel.Text = "FPS: " .. fpsCounter
+            if fpsCounter >= 60 then
+                fpsPlateLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+            elseif fpsCounter >= 30 then
+                fpsPlateLabel.TextColor3 = Color3.fromRGB(255, 220, 0)
+            else
+                fpsPlateLabel.TextColor3 = Color3.fromRGB(255, 80, 80)
+            end
+        end
+        fpsCounter = 0
+        fpsTimer = 0
+    end
+end
+
+createToggle(mainScroll, "FPS PLATE", 0, function(on)
+    fpsPlateEnabled = on
+    if on then
+        createFPSPlate()
+        if fpsCheckConn then fpsCheckConn:Disconnect() end
+        fpsCheckConn = RunService.RenderStepped:Connect(updateFPSCounter)
+        btnStroke.Color = Color3.fromRGB(0, 255, 0)
+        btnStroke.Thickness = 4
+        openBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+    else
+        if fpsCheckConn then fpsCheckConn:Disconnect(); fpsCheckConn = nil end
+        if fpsPlateGui then fpsPlateGui:Destroy(); fpsPlateGui = nil; fpsPlateLabel = nil end
+        btnStroke.Color = Color3.fromRGB(200, 200, 200)
+        btnStroke.Thickness = 2
+        openBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    end
+end)
+
+-- SLEIGHT FREEZE
+createToggle(mainScroll, "SLEIGHT FREEZE", 45, function(on)
+    if on then
+        local conns = {}
+        local ThrowDelay = 0.06
+        local FREEZE = 0.4
+        local IsFreezing = false
+        local frozenTracks = {}
+
+        local function setup(character)
+            local hum = character:WaitForChild("Humanoid", 5)
+            if not hum then return end
+            local animator = hum:WaitForChild("Animator", 5)
+            if not animator then return end
+            table.insert(conns, animator.AnimationPlayed:Connect(function(track)
+                local anName = string.lower(track.Animation.Name)
+                if not ((string.find(anName, "throw") or string.find(anName, "sleight"))
+                    and not string.find(anName, "charge")) then
+                    return
+                end
+                local tool = character:FindFirstChildOfClass("Tool")
+                if tool then
+                    local tn = string.lower(tool.Name)
+                    if string.find(tn, "toy") or string.find(tn, "radio") or string.find(tn, "teddy")
+                        or string.find(tn, "boombox") or string.find(tn, "balloon") or string.find(tn, "pizza") then
+                        return
+                    end
+                end
+                if frozenTracks[track] then return end
+                frozenTracks[track] = true
+                local conn
+                local frozen = false
+                local freezeEnd = 0
+                conn = RunService.Heartbeat:Connect(function()
+                    if not track.IsPlaying then
+                        conn:Disconnect()
+                        frozenTracks[track] = nil
+                        if frozen then IsFreezing = false end
+                        return
+                    end
+                    if not frozen then
+                        if track.TimePosition >= ThrowDelay and not IsFreezing then
+                            frozen = true
+                            IsFreezing = true
+                            freezeEnd = os.clock() + FREEZE
+                            pcall(function() track:AdjustWeight(1); track:AdjustSpeed(0) end)
+                        end
+                    else
+                        if os.clock() < freezeEnd then
+                            pcall(function() track:AdjustWeight(1); track:AdjustSpeed(0) end)
+                        else
+                            pcall(function() track:AdjustSpeed(1) end)
+                            frozen = false
+                            task.spawn(function() task.wait(1); IsFreezing = false end)
+                            conn:Disconnect()
+                        end
+                    end
+                end)
+                track.Stopped:Connect(function()
+                    if conn then conn:Disconnect() end
+                    frozenTracks[track] = nil
+                    IsFreezing = false
+                end)
+            end))
+        end
+        if player.Character then setup(player.Character) end
+        table.insert(conns, player.CharacterAdded:Connect(setup))
+        _G.SleightFreezeConns = conns
+    else
+        if _G.SleightFreezeConns then
+            for _, c in ipairs(_G.SleightFreezeConns) do
+                pcall(function() c:Disconnect() end)
+            end
+            _G.SleightFreezeConns = nil
+        end
+    end
+end)
+
+-- KUDO
+createToggle(mainScroll, "KUDO", 90, function(on)
+    if on then
+        pcall(function()
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/99xcr/vs/refs/heads/main/VoidscopeRecolor-1.lua"))()
+        end)
+    end
+end)
+
+-- luh panel
+createToggle(mainScroll, "luh panel", 135, function(on)
+    if on then
+        pcall(function()
+            loadstring(game:HttpGet("https://pastefy.app/NSQZygqt/raw"))()
+        end)
+    end
+end)
+
+-- thii hub
+createToggle(mainScroll, "thii hub", 180, function(on)
+    if on then
+        pcall(function()
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/mico123kawai-ctrl/hub-old/refs/heads/main/message%20(4).txt"))()
+        end)
+    end
+end)
+
+-- Gun Equip sound
+local gunConnections = {}
+local actionSound = nil
+createToggle(mainScroll, "Gun Equip sound", 225, function(on)
+    if on then
+        local SOUND_ID = "rbxassetid://6968135315"
+        local TARGET_TOOL_NAME = "Gun"
+        local COOLDOWN_DURATION = 5
+
+        if not actionSound then
+            actionSound = Instance.new("Sound")
+            actionSound.SoundId = SOUND_ID
+            actionSound.Volume = 1
+            actionSound.Parent = SoundService
+        end
+
+        local function setupGunSystem(character)
+            if not character then return end
+            local humanoid = character:WaitForChild("Humanoid", 10)
+            local animator = humanoid and humanoid:WaitForChild("Animator", 10)
+            local lastUnequippedTime = 0
+
+            if animator then
+                local animConn = animator.AnimationPlayed:Connect(function(track)
+                    local tool = character:FindFirstChildOfClass("Tool")
+                    local isHoldingGun = (tool and tool.Name == TARGET_TOOL_NAME)
+                    if (isHoldingGun or (tick() - lastUnequippedTime <= COOLDOWN_DURATION)) and track.Priority == Enum.AnimationPriority.Action then
+                        track:Stop()
+                    end
+                end)
+                table.insert(gunConnections, animConn)
+            end
+
+            local addConn = character.ChildAdded:Connect(function(child)
+                if child:IsA("Tool") and child.Name == TARGET_TOOL_NAME then if actionSound then actionSound:Play() end end
+            end)
+            table.insert(gunConnections, addConn)
+
+            local remConn = character.ChildRemoved:Connect(function(child)
+                if child:IsA("Tool") and child.Name == TARGET_TOOL_NAME then
+                    if actionSound then actionSound:Play() end
+                    lastUnequippedTime = tick()
+                end
+            end)
+            table.insert(gunConnections, remConn)
+        end
+
+        if player.Character then setupGunSystem(player.Character) end
+        table.insert(gunConnections, player.CharacterAdded:Connect(setupGunSystem))
+    else
+        for _, conn in ipairs(gunConnections) do if conn then conn:Disconnect() end end
+        gunConnections = {}
+        if actionSound then actionSound:Stop(); actionSound:Destroy(); actionSound = nil end
+    end
+end)
+
+-- anti ban
+local antiBanActive = false
+local antiBanConn = nil
+createToggle(mainScroll, "anti ban", 270, function(on)
+    if on then
+        antiBanActive = true
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj.Name:lower():find("coin") and obj:IsA("BasePart") then obj.CanTouch = false end
+        end
+        if not antiBanConn then
+            antiBanConn = workspace.DescendantAdded:Connect(function(obj)
+                if antiBanActive then
+                    task.wait(0.2)
+                    if obj.Name:lower():find("coin") and obj:IsA("BasePart") then obj.CanTouch = false end
+                end
+            end)
+        end
+    else
+        antiBanActive = false
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj.Name:lower():find("coin") and obj:IsA("BasePart") then obj.CanTouch = true end
+        end
+        if antiBanConn then antiBanConn:Disconnect(); antiBanConn = nil end
+    end
+end)
+
+-- Old Shiftlock
+local shiftlockConn = nil
+createToggle(mainScroll, "Old Shiftlock", 315, function(on)
+    if on then
+        local shiftOffset = Vector3.new(1.2, 0.8, 0)
+        local normalOffset = Vector3.new(0, 0, 0)
+        local humanoid = nil
+        local isShiftLocked = false
+
+        shiftlockConn = RunService.RenderStepped:Connect(function()
+            if not humanoid and player.Character then
+                humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+            end
+            if humanoid then
+                if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+                    if not isShiftLocked then isShiftLocked = true; humanoid.CameraOffset = shiftOffset end
+                else
+                    if isShiftLocked then isShiftLocked = false; humanoid.CameraOffset = normalOffset end
+                end
+            end
+        end)
+    else
+        if shiftlockConn then shiftlockConn:Disconnect(); shiftlockConn = nil end
+        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+            player.Character:FindFirstChildOfClass("Humanoid").CameraOffset = Vector3.new(0, 0, 0)
+        end
+    end
+end)
+
+-- Anti Click
+local antiClickConn = nil
+createToggle(mainScroll, "Anti Click", 360, function(on)
+    if on then
+        antiClickConn = RunService.RenderStepped:Connect(function()
+            local char = player.Character
+            if char then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool then
+                    tool.Enabled = false 
+                    for _, part in pairs(tool:GetDescendants()) do if part:IsA("BasePart") then part.CanTouch = false end end
+                end
+            end
+        end)
+    else
+        if antiClickConn then antiClickConn:Disconnect(); antiClickConn = nil end
+    end
+end)
+
+-- ================= СТРАНИЦА: ESP =================
+local espPage = Instance.new("Frame")
+espPage.Name = "ESPPage"
+espPage.Size = UDim2.new(1, 0, 1, 0)
+espPage.BackgroundTransparency = 1
+espPage.Visible = false
+espPage.Parent = content
+
+local espEnabled = false
+local highlights = {}
+local charConnections = {}
+
+local function getRole(p)
+    local character = p.Character
+    local backpack = p:FindFirstChildOfClass("Backpack")
+    local hasKnife = (character and character:FindFirstChild("Knife")) or (backpack and backpack:FindFirstChild("Knife"))
+    if hasKnife then return "Murderer" end
+    local hasGun = (character and character:FindFirstChild("Gun")) or (backpack and backpack:FindFirstChild("Gun"))
+    if hasGun then return "Sheriff" end
+    return "Innocent"
+end
+
+local function removeESP(p)
+    if highlights[p] then highlights[p]:Destroy(); highlights[p] = nil end
+end
+
+local function updateESPForPlayer(p)
+    if p == player then return end
+    if not espEnabled then removeESP(p); return end
+    local character = p.Character
+    if character then
+        local hl = highlights[p]
+        if not hl then
+            hl = Instance.new("Highlight")
+            hl.Name = "MMV_Highlight"
+            hl.Adornee = character
+            hl.Parent = character
+            highlights[p] = hl
+        elseif hl.Adornee ~= character then
+            hl.Adornee = character
+            hl.Parent = character
+        end
+        local role = getRole(p)
+        if role == "Murderer" then hl.FillColor = Color3.fromRGB(255, 0, 0)
+        elseif role == "Sheriff" then hl.FillColor = Color3.fromRGB(0, 0, 255)
+        else hl.FillColor = Color3.fromRGB(0, 255, 0) end
+        hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+    else
+        removeESP(p)
+    end
+end
+
+local function hookPlayerESP(p)
+    if p == player or charConnections[p] then return end
+    charConnections[p] = p.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if espEnabled then updateESPForPlayer(p) end
+    end)
+end
+
+for _, p in ipairs(Players:GetPlayers()) do
+    hookPlayerESP(p)
+    if p.Character then updateESPForPlayer(p) end
+end
+Players.PlayerAdded:Connect(hookPlayerESP)
+
+createToggle(espPage, "ESP ROLES", 0, function(on)
+    espEnabled = on
+    if on then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= player then updateESPForPlayer(p) end
+        end
+    else
+        for p, _ in pairs(highlights) do removeESP(p) end
+    end
+end)
+
+-- ================= СТРАНИЦА: GEARS =================
+local gearsPage = Instance.new("Frame")
+gearsPage.Name = "gearsPage"
+gearsPage.Size = UDim2.new(1, 0, 1, 0)
+gearsPage.BackgroundTransparency = 1
+gearsPage.Visible = false
+gearsPage.Parent = content
+
+createToggle(gearsPage, "Noomagic carpet", 0, function(on)
+    if on then pcall(function() loadstring(game:HttpGet("https://pastefy.app/U1zk3Dqt/raw"))() end) end
+end)
+
+createToggle(gearsPage, "Magic carpet", 45, function(on)
+    if on then pcall(function() loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Open-Source-227632"))() end) end
+end)
+
+createToggle(gearsPage, "Dark pegasus", 90, function(on)
+    if on then pcall(function() loadstring(game:HttpGet("https://pastefy.app/MVITXPKt/raw"))() end) end
+end)
+
+createToggle(gearsPage, "Jetpack", 135, function(on)
+    if on then pcall(function() loadstring(game:HttpGet("https://pastefy.app/3I4B1Imu/raw"))() end) end
+end)
+
+-- ================= СТРАНИЦА: COMPUTER =================
+local computerPage = Instance.new("Frame")
+computerPage.Name = "computerPage"
+computerPage.Size = UDim2.new(1, 0, 1, 0)
+computerPage.BackgroundTransparency = 1
+computerPage.Visible = false
+computerPage.Parent = content
+
+local autoStabConn = nil
+createToggle(computerPage, "Auto stab", 0, function(on)
+    if on then
+        autoStabConn = RunService.Heartbeat:Connect(function()
+            local character = player.Character
+            if not character then return end
+            local knife = character:FindFirstChildOfClass("Tool")
+            if not knife then return end
+
+            for _, part in pairs(knife:GetDescendants()) do
+                if part:IsA("BasePart") and part.Name ~= "Handle" then part.CanTouch = false end
+                if part:IsA("TouchTransmitter") then part:Destroy() end
+            end
+            local hitFolder = knife:FindFirstChild("Hitbox") or knife:FindFirstChild("ClientHitbox")
+            if hitFolder then hitFolder:Destroy() end
+        end)
+    else
+        if autoStabConn then autoStabConn:Disconnect(); autoStabConn = nil end
+    end
+end)
+
+-- ================= СТРАНИЦА: HOME (GAZE) =================
+local homePage = Instance.new("Frame")
+homePage.Name = "homePage"
+homePage.Size = UDim2.new(1, 0, 1, 0)
+homePage.BackgroundTransparency = 1
+homePage.Visible = false
+homePage.Parent = content
+
+createToggle(homePage, "GAZE (FE Animation Editor)", 0, function(on)
+    if on then
+        local success, err = pcall(function()
+            loadstring(game:HttpGet('https://raw.githubusercontent.com/Gazer-Ha/Reimagined/refs/heads/main/FE%20Animation%20editor'))()
+        end)
+        if not success then warn("Ошибка загрузки GAZE: " .. tostring(err)) end
+    end
+end)
+
+-- ================= СТРАНИЦА: SETTINGS (НАСТРОЙКИ) =================
+local settingsPage = Instance.new("Frame")
+settingsPage.Name = "settingsPage"
+settingsPage.Size = UDim2.new(1, 0, 1, 0)
+settingsPage.BackgroundTransparency = 1
+settingsPage.Visible = false
+settingsPage.Parent = content
+
+local colorPalette = {
+    Color3.fromRGB(20, 20, 20), Color3.fromRGB(40, 20, 20), Color3.fromRGB(60, 20, 20),
+    Color3.fromRGB(20, 40, 20), Color3.fromRGB(20, 60, 20), Color3.fromRGB(20, 40, 40),
+    Color3.fromRGB(20, 20, 40), Color3.fromRGB(20, 20, 60), Color3.fromRGB(40, 20, 40),
+    Color3.fromRGB(60, 20, 60), Color3.fromRGB(40, 40, 40), Color3.fromRGB(60, 60, 60),
+    Color3.fromRGB(30, 30, 40), Color3.fromRGB(40, 40, 60), Color3.fromRGB(60, 40, 20),
+    Color3.fromRGB(60, 60, 20), Color3.fromRGB(20, 60, 60), Color3.fromRGB(60, 20, 40),
+    Color3.fromRGB(80, 20, 20), Color3.fromRGB(20, 80, 20)
+}
+
+local colorScroll = Instance.new("ScrollingFrame")
+colorScroll.Size = UDim2.new(1, 0, 0, 150)
+colorScroll.BackgroundTransparency = 1
+colorScroll.BorderSizePixel = 0
+colorScroll.ScrollBarThickness = 4
+colorScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+colorScroll.Parent = settingsPage
+
+local colorGrid = Instance.new("UIGridLayout")
+colorGrid.CellSize = UDim2.new(0, 30, 0, 30)
+colorGrid.CellPadding = UDim2.new(0, 5, 0, 5)
+colorGrid.SortOrder = Enum.SortOrder.LayoutOrder
+colorGrid.Parent = colorScroll
+
+for i, color in ipairs(colorPalette) do
+    local colorBtn = Instance.new("TextButton")
+    colorBtn.Size = UDim2.new(0, 30, 0, 30)
+    colorBtn.BackgroundColor3 = color
+    colorBtn.Text = ""
+    colorBtn.Parent = colorScroll
+    local cbCorner = Instance.new("UICorner")
+    cbCorner.CornerRadius = UDim.new(0, 6)
+    cbCorner.Parent = colorBtn
+    
+    colorBtn.MouseButton1Click:Connect(function()
+        menu.BackgroundColor3 = color
+        topBar.BackgroundColor3 = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
+    end)
+end
+
+-- Изменение размера
+local resizeLabel = Instance.new("TextLabel")
+resizeLabel.Size = UDim2.new(1, 0, 0, 20)
+resizeLabel.Position = UDim2.new(0, 0, 0, 160)
+resizeLabel.BackgroundTransparency = 1
+resizeLabel.Text = "Размер меню:"
+resizeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+resizeLabel.Font = Enum.Font.GothamBold
+resizeLabel.TextSize = 13
+resizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+resizeLabel.Parent = settingsPage
+
+local resizeFrame = Instance.new("Frame")
+resizeFrame.Size = UDim2.new(1, -20, 0, 20)
+resizeFrame.Position = UDim2.new(0, 10, 0, 185)
+resizeFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+resizeFrame.BorderSizePixel = 0
+resizeFrame.Parent = settingsPage
+local rfCorner = Instance.new("UICorner")
+rfCorner.CornerRadius = UDim.new(0, 4)
+rfCorner.Parent = resizeFrame
+
+local resizeFill = Instance.new("Frame")
+resizeFill.Size = UDim2.new(0.5, 0, 1, 0)
+resizeFill.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+resizeFill.BorderSizePixel = 0
+resizeFill.Parent = resizeFrame
+local rfFillCorner = Instance.new("UICorner")
+rfFillCorner.CornerRadius = UDim.new(0, 4)
+rfFillCorner.Parent = resizeFill
+
+local resizeBtn = Instance.new("TextButton")
+resizeBtn.Size = UDim2.new(0, 20, 0, 20)
+resizeBtn.Position = UDim2.new(0.5, -10, 0.5, -10)
+resizeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+resizeBtn.Text = ""
+resizeBtn.Parent = resizeFrame
+local rbCorner = Instance.new("UICorner")
+rbCorner.CornerRadius = UDim.new(1, 0)
+rbCorner.Parent = resizeBtn
+
+local isResizing = false
+local resizeConnection
+
+resizeBtn.MouseButton1Down:Connect(function()
+    isResizing = true
+    resizeConnection = UserInputService.InputChanged:Connect(function(input)
+        if isResizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local relativeX = (input.Position.X - resizeFrame.AbsolutePosition.X) / resizeFrame.AbsoluteSize.X
+            relativeX = math.clamp(relativeX, 0, 1)
+            resizeFill.Size = UDim2.new(relativeX, 0, 1, 0)
+            local newWidth = 400 + (relativeX * 400)
+            local newHeight = newWidth / 1.5
+            menu.Size = UDim2.new(0, newWidth, 0, newHeight)
+        end
+    end)
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        isResizing = false
+        if resizeConnection then resizeConnection:Disconnect(); resizeConnection = nil end
+    end
+end)
+
+-- ================= ОТКРЫТИЕ МЕНЮ =================
+openBtn.MouseButton1Click:Connect(function()
+    menu.Visible = not menu.Visible
+end)
+
+-- ================= ПОИСК ФУНКЦИЙ =================
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local searchText = string.lower(searchBox.Text)
+    -- Ищем только внутри страницы MAIN
+    for _, toggleFrame in ipairs(mainScroll:GetChildren()) do
+        if toggleFrame:IsA("Frame") then
+            local label = toggleFrame:FindFirstChildWhichIsA("TextLabel")
+            if label then
+                local match = searchText == "" or string.find(string.lower(label.Text), searchText)
+                toggleFrame.Visible = match
+            end
+        end
+    end
+end)
+
+if unlocked then
+    lockScreen.Visible = false
+    openBtn.Visible = true
+end
+
+-- ================= АВТОМАТИЧЕСКОЕ ПРИМЕНЕНИЕ ШРИФТА (ТОЛЬКО В МЕНЮ) =================
+task.spawn(function()
+    local ok, err = pcall(function()
+        if not isfile("starborn.ttf") then
+            writefile("starborn.ttf", game:HttpGet("https://drive.google.com/uc?export=download&id=1f6iCQoudFM0uNaLIDLp2Z6-wJRjyZp9"))
+        end
+
+        writefile("starborn.json", HttpService:JSONEncode({
+            name = "Starborn",
+            faces = {{name = "Regular", weight = 400, style = "normal", assetId = getcustomasset("starborn.ttf")}}
+        }))
+
+        local myfont = Font.new(getcustomasset("starborn.json"))
+        local badfont = tostring(Font.new("rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json"))
+
+        local function donttouch(this)
+            if this.TextStrokeTransparency ~= 1 then return false end
+            local cur = tostring(this.FontFace)
+            return cur == badfont or string.find(cur, "BuilderIcons")
+        end
+
+        local function changeit(txt)
+            if txt:IsA("TextLabel") or txt:IsA("TextButton") or txt:IsA("TextBox") then
+                if not donttouch(txt) then txt.FontFace = myfont end
+            end
+        end
+
+        for _, v in ipairs(screenGui:GetDescendants()) do
+            task.spawn(function() changeit(v) end)
+        end
+
+        screenGui.DescendantAdded:Connect(function(obj)
+            task.spawn(function() changeit(obj) end)
+        end)
+    end)
+end)
+
+print("✅ Скрипт FLEXNOTE успешно загружен!")
