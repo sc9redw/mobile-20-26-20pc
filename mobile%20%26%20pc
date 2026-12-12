@@ -10,7 +10,7 @@ local SoundService = game:GetService("SoundService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- ================= ЗВУК КЛИКА (Aula A75 style) =================
+-- ================= ЗВУК КЛИКА =================
 local CLICK_SOUND_ID = "rbxassetid://139285382807667"
 local clickSound = Instance.new("Sound")
 clickSound.SoundId = CLICK_SOUND_ID
@@ -166,7 +166,7 @@ topCorner.CornerRadius = UDim.new(0, 12)
 topCorner.Parent = topBar
 
 local titleText = Instance.new("TextLabel")
-titleText.Size = UDim2.new(1, -40, 1, 0)
+titleText.Size = UDim2.new(1, -150, 1, 0)
 titleText.Position = UDim2.new(0, 15, 0, 0)
 titleText.BackgroundTransparency = 1
 titleText.Text = "F • FLEXNOTE v4.7.0"
@@ -176,7 +176,85 @@ titleText.TextSize = 14
 titleText.TextXAlignment = Enum.TextXAlignment.Left
 titleText.Parent = topBar
 
--- ================= МИНИ-КНОПКА (БУКВА F + DRAG) =================
+-- ================= WHAT'S NEW? (ВНУТРИ МЕНЮ) =================
+local whatsNewBtn = Instance.new("TextButton")
+whatsNewBtn.Size = UDim2.new(0, 110, 0, 24)
+whatsNewBtn.Position = UDim2.new(1, -120, 0.5, -12) -- Справа в топбаре
+whatsNewBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+whatsNewBtn.Text = "What's new?"
+whatsNewBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+whatsNewBtn.Font = Enum.Font.GothamBold
+whatsNewBtn.TextSize = 12
+whatsNewBtn.BorderSizePixel = 0
+whatsNewBtn.Parent = topBar
+local wnbCorner = Instance.new("UICorner")
+wnbCorner.CornerRadius = UDim.new(0, 6)
+wnbCorner.Parent = whatsNewBtn
+
+local whatsNewPanel = Instance.new("Frame")
+whatsNewPanel.Size = UDim2.new(0, 200, 0, 0) -- Изначально закрыт
+whatsNewPanel.Position = UDim2.new(1, -210, 0, 45) -- Выпадает вниз
+whatsNewPanel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+whatsNewPanel.BorderSizePixel = 0
+whatsNewPanel.ClipsDescendants = true
+whatsNewPanel.ZIndex = 10
+whatsNewPanel.Parent = menu
+local wnpCorner = Instance.new("UICorner")
+wnpCorner.CornerRadius = UDim.new(0, 8)
+wnpCorner.Parent = whatsNewPanel
+
+local whatsNewText = Instance.new("TextLabel")
+whatsNewText.Size = UDim2.new(1, -20, 0, 100)
+whatsNewText.Position = UDim2.new(0, 10, 0, 5)
+whatsNewText.BackgroundTransparency = 1
+whatsNewText.Text = "- Added What's new? menu\n- Moved Murder/Sheriff text to MAIN\n- Moved Anti Click to MAIN\n- Added +5 new colors to COLOR UI"
+whatsNewText.TextColor3 = Color3.fromRGB(200, 200, 200)
+whatsNewText.Font = Enum.Font.GothamMedium
+whatsNewText.TextSize = 11
+whatsNewText.TextXAlignment = Enum.TextXAlignment.Left
+whatsNewText.TextYAlignment = Enum.TextYAlignment.Top
+whatsNewText.TextWrapped = true
+whatsNewText.ZIndex = 11
+whatsNewText.Parent = whatsNewPanel
+
+local whatsNewOpen = false
+whatsNewBtn.MouseButton1Click:Connect(function()
+    playClick()
+    whatsNewOpen = not whatsNewOpen
+    if whatsNewOpen then
+        TweenService:Create(whatsNewPanel, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0, 200, 0, 110)
+        }):Play()
+        whatsNewBtn.Text = "Close"
+    else
+        TweenService:Create(whatsNewPanel, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0, 200, 0, 0)
+        }):Play()
+        whatsNewBtn.Text = "What's new?"
+    end
+end)
+
+-- ================= MURDER / SHERIFF TEXT =================
+local roleGui = Instance.new("ScreenGui")
+roleGui.Name = "RoleTextUI"
+roleGui.ResetOnSpawn = false
+roleGui.IgnoreGuiInset = true
+roleGui.Parent = playerGui
+
+local roleText = Instance.new("TextLabel")
+roleText.Size = UDim2.new(1, 0, 0, 50)
+roleText.Position = UDim2.new(0, 0, 0, 20)
+roleText.BackgroundTransparency = 1
+roleText.Text = ""
+roleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+roleText.Font = Enum.Font.GothamBlack
+roleText.TextSize = 24
+roleText.TextStrokeTransparency = 0
+roleText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+roleText.Visible = false
+roleText.Parent = roleGui
+
+-- ================= МИНИ-КНОПКА (F + DRAG) =================
 local openBtn = Instance.new("TextButton")
 openBtn.Size = UDim2.new(0, 50, 0, 50)
 openBtn.Position = UDim2.new(0, 20, 0.5, -25)
@@ -199,7 +277,6 @@ btnStroke.Color = Color3.fromRGB(200, 200, 200)
 btnStroke.Thickness = 2
 btnStroke.Parent = openBtn
 
--- Перетаскивание мини-кнопки
 local draggingBtn = false
 local dragStart = nil
 local startPos = nil
@@ -298,7 +375,6 @@ local indCorner = Instance.new("UICorner")
 indCorner.CornerRadius = UDim.new(0, 6)
 indCorner.Parent = indicator
 
--- Шестерёнка (Настройки)
 local gearBtn = Instance.new("TextButton")
 gearBtn.Size = UDim2.new(0, 40, 0, 40)
 gearBtn.Position = UDim2.new(0, 5, 0, -38)
@@ -411,7 +487,6 @@ subLbl.TextSize = 10
 subLbl.TextXAlignment = Enum.TextXAlignment.Left
 subLbl.Parent = userFrame
 
--- Функция обновления текста срока
 local function updateDaysLabel()
     if player:GetAttribute("FlexNoteUnlocked") then
         local days = getDaysLeft()
@@ -449,7 +524,6 @@ content.Position = UDim2.new(0, 160, 0, 45)
 content.BackgroundTransparency = 1
 content.Parent = menu
 
--- Вспомогательная функция для переключателей
 local function createToggle(parent, text, yPos, func)
     local toggleFrame = Instance.new("Frame")
     toggleFrame.Size = UDim2.new(1, 0, 0, 40)
@@ -512,7 +586,7 @@ local function createToggle(parent, text, yPos, func)
     end)
 end
 
--- ================= СТРАНИЦА: MAIN =================
+-- ================= СТРАНИЦА: MAIN (С НОВЫМИ ФУНКЦИЯМИ) =================
 local mainPage = Instance.new("Frame")
 mainPage.Name = "mainPage"
 mainPage.Size = UDim2.new(1, 0, 1, 0)
@@ -550,7 +624,6 @@ profileStatus.Font = Enum.Font.GothamBold
 profileStatus.TextSize = 12
 profileStatus.Parent = mainPage
 
--- ПОИСК
 local searchBox = Instance.new("TextBox")
 searchBox.Size = UDim2.new(1, 0, 0, 26)
 searchBox.Position = UDim2.new(0, 0, 0, 128)
@@ -567,7 +640,6 @@ local sbCorner = Instance.new("UICorner")
 sbCorner.CornerRadius = UDim.new(0, 6)
 sbCorner.Parent = searchBox
 
--- Функции MAIN
 local mainScroll = Instance.new("ScrollingFrame")
 mainScroll.Size = UDim2.new(1, 0, 1, -160)
 mainScroll.Position = UDim2.new(0, 0, 0, 158)
@@ -873,29 +945,10 @@ createToggle(mainScroll, "Old Shiftlock", 315, function(on)
     end
 end)
 
--- Anti Click
-local antiClickConn = nil
-createToggle(mainScroll, "Anti Click", 360, function(on)
-    if on then
-        antiClickConn = RunService.RenderStepped:Connect(function()
-            local char = player.Character
-            if char then
-                local tool = char:FindFirstChildOfClass("Tool")
-                if tool then
-                    tool.Enabled = false
-                    for _, part in pairs(tool:GetDescendants()) do if part:IsA("BasePart") then part.CanTouch = false end end
-                end
-            end
-        end)
-    else
-        if antiClickConn then antiClickConn:Disconnect(); antiClickConn = nil end
-    end
-end)
-
 -- ================= НОВЫЕ ФУНКЦИИ НА MAIN =================
 
 -- Dusk panel (original)
-createToggle(mainScroll, "Dusk panel (original)", 405, function(on)
+createToggle(mainScroll, "Dusk panel (original)", 360, function(on)
     if on then
         pcall(function()
             loadstring(game:HttpGet("https://pastefy.app/li68gAqn/raw"))()
@@ -904,7 +957,7 @@ createToggle(mainScroll, "Dusk panel (original)", 405, function(on)
 end)
 
 -- Dusck cc
-createToggle(mainScroll, "Dusck cc", 450, function(on)
+createToggle(mainScroll, "Dusck cc", 405, function(on)
     if on then
         pcall(function()
             loadstring(game:HttpGet("https://raw.githubusercontent.com/NotSeal99xk/cc-admin-commands/refs/heads/main/DUSCK_CC_COMMANDS_Minimizable-2.lua"))()
@@ -915,7 +968,7 @@ end)
 -- PRIVATE COINS 🪙
 local privateCoinsActive = false
 local privateCoinsConn = nil
-createToggle(mainScroll, "PRIVATE COINS 🪙", 495, function(on)
+createToggle(mainScroll, "PRIVATE COINS 🪙", 450, function(on)
     if on then
         privateCoinsActive = true
         for _, obj in pairs(workspace:GetDescendants()) do
@@ -941,6 +994,73 @@ createToggle(mainScroll, "PRIVATE COINS 🪙", 495, function(on)
             end
         end
         if privateCoinsConn then privateCoinsConn:Disconnect(); privateCoinsConn = nil end
+    end
+end)
+
+-- MURDER TEXT (перенесено в MAIN)
+local murderTextConn = nil
+createToggle(mainScroll, "murder text", 495, function(on)
+    if on then
+        local function updateRoleText()
+            if not player.Character then return end
+            local backpack = player:FindFirstChild("Backpack")
+            local hasKnife = (player.Character:FindFirstChild("Knife")) or (backpack and backpack:FindFirstChild("Knife"))
+            if hasKnife then
+                roleText.Text = "Press equip and stand near someone to stab"
+                roleText.Visible = true
+            else
+                roleText.Visible = false
+            end
+        end
+        updateRoleText()
+        if murderTextConn then murderTextConn:Disconnect() end
+        murderTextConn = RunService.Heartbeat:Connect(updateRoleText)
+    else
+        if murderTextConn then murderTextConn:Disconnect(); murderTextConn = nil end
+        roleText.Visible = false
+    end
+end)
+
+-- SHERIFF TEXT (перенесено в MAIN)
+local sheriffTextConn = nil
+createToggle(mainScroll, "sheriff text", 540, function(on)
+    if on then
+        local function updateRoleText()
+            if not player.Character then return end
+            local backpack = player:FindFirstChild("Backpack")
+            local hasGun = (player.Character:FindFirstChild("Gun")) or (backpack and backpack:FindFirstChild("Gun"))
+            if hasGun then
+                roleText.Text = "Tap a player to shoot"
+                roleText.Visible = true
+            else
+                roleText.Visible = false
+            end
+        end
+        updateRoleText()
+        if sheriffTextConn then sheriffTextConn:Disconnect() end
+        sheriffTextConn = RunService.Heartbeat:Connect(updateRoleText)
+    else
+        if sheriffTextConn then sheriffTextConn:Disconnect(); sheriffTextConn = nil end
+        roleText.Visible = false
+    end
+end)
+
+-- ANTI CLICK (перенесено в MAIN)
+local antiClickConn = nil
+createToggle(mainScroll, "Anti Click", 585, function(on)
+    if on then
+        antiClickConn = RunService.RenderStepped:Connect(function()
+            local char = player.Character
+            if char then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool then
+                    tool.Enabled = false
+                    for _, part in pairs(tool:GetDescendants()) do if part:IsA("BasePart") then part.CanTouch = false end end
+                end
+            end
+        end)
+    else
+        if antiClickConn then antiClickConn:Disconnect(); antiClickConn = nil end
     end
 end)
 
@@ -1047,7 +1167,7 @@ createToggle(gearsScroll, "Magic carpet", 45, function(on)
     if on then pcall(function() loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Open-Source-227632"))() end) end
 end)
 
--- Dark pegasus (встроенный полёт)
+-- Dark pegasus
 createToggle(gearsScroll, "Dark pegasus", 90, function(on)
     if on then
         pcall(function()
@@ -1226,7 +1346,7 @@ createToggle(gearsScroll, "Jetpack", 135, function(on)
     if on then pcall(function() loadstring(game:HttpGet("https://pastefy.app/3I4B1Imu/raw"))() end) end
 end)
 
--- Christmas gears (исправленный полёт)
+-- Christmas gears
 createToggle(gearsScroll, "Christmas gears", 180, function(on)
     if on then
         pcall(function()
@@ -1601,7 +1721,7 @@ createToggle(computerPage, "Auto stab", 0, function(on)
     end
 end)
 
--- ================= СТРАНИЦА: HOME (GAZE) =================
+-- ================= СТРАНИЦА: HOME =================
 local homePage = Instance.new("Frame")
 homePage.Name = "homePage"
 homePage.Size = UDim2.new(1, 0, 1, 0)
@@ -1642,40 +1762,35 @@ colorUIGrid.CellPadding = UDim2.new(0, 6, 0, 6)
 colorUIGrid.SortOrder = Enum.SortOrder.LayoutOrder
 colorUIGrid.Parent = colorUIScroll
 
--- 24 цвета для меню (мини-кнопку не трогают)
+-- 29 ЦВЕТОВ (24 предыдущих + 5 новых)
 local colorUIList = {
-    Color3.fromRGB(20, 20, 20),   -- Default dark
-    Color3.fromRGB(35, 15, 25),   -- Dark pink
-    Color3.fromRGB(25, 15, 35),   -- Dark purple
-    Color3.fromRGB(15, 20, 40),   -- Dark blue
-    Color3.fromRGB(15, 35, 25),   -- Dark green
-    Color3.fromRGB(40, 25, 15),   -- Dark brown
-    Color3.fromRGB(40, 15, 15),   -- Dark red
-    Color3.fromRGB(15, 35, 35),   -- Dark teal
-    Color3.fromRGB(30, 30, 45),   -- Slate
-    Color3.fromRGB(50, 20, 40),   -- Magenta
-    Color3.fromRGB(60, 30, 20),   -- Rust
-    Color3.fromRGB(20, 50, 30),   -- Emerald
-    Color3.fromRGB(20, 30, 60),   -- Royal
-    Color3.fromRGB(50, 40, 15),   -- Gold
-    Color3.fromRGB(15, 15, 15),   -- Black
-    Color3.fromRGB(220, 220, 220),-- White
-    Color3.fromRGB(255, 100, 150),-- Pink
-    Color3.fromRGB(150, 100, 255),-- Lavender
-    Color3.fromRGB(100, 200, 255),-- Sky
-    Color3.fromRGB(100, 255, 180),-- Mint
-    Color3.fromRGB(255, 180, 100),-- Peach
-    Color3.fromRGB(255, 80, 80),  -- Red
-    Color3.fromRGB(80, 255, 80),  -- Lime
-    Color3.fromRGB(255, 255, 100),-- Yellow
+    -- Базовые темные
+    Color3.fromRGB(20, 20, 20), Color3.fromRGB(35, 15, 25),
+    Color3.fromRGB(25, 15, 35), Color3.fromRGB(15, 20, 40),
+    Color3.fromRGB(15, 35, 25), Color3.fromRGB(40, 25, 15),
+    Color3.fromRGB(40, 15, 15), Color3.fromRGB(15, 35, 35),
+    Color3.fromRGB(30, 30, 45), Color3.fromRGB(50, 20, 40),
+    Color3.fromRGB(60, 30, 20), Color3.fromRGB(20, 50, 30),
+    Color3.fromRGB(20, 30, 60), Color3.fromRGB(50, 40, 15),
+    Color3.fromRGB(15, 15, 15), -- Black
+    -- Яркие
+    Color3.fromRGB(220, 220, 220), Color3.fromRGB(255, 100, 150),
+    Color3.fromRGB(150, 100, 255), Color3.fromRGB(100, 200, 255),
+    Color3.fromRGB(100, 255, 180), Color3.fromRGB(255, 180, 100),
+    Color3.fromRGB(255, 80, 80), Color3.fromRGB(80, 255, 80),
+    Color3.fromRGB(255, 255, 100),
+    -- 5 НОВЫХ ЦВЕТОВ
+    Color3.fromRGB(255, 140, 0),   -- Оранжевый
+    Color3.fromRGB(0, 255, 255),   -- Циан
+    Color3.fromRGB(138, 43, 226),  -- Сине-фиолетовый
+    Color3.fromRGB(255, 20, 147),  -- Глубокий розовый
+    Color3.fromRGB(50, 205, 50)    -- Лаймово-зеленый
 }
 
 local function applyColorUI(color)
     menu.BackgroundColor3 = color
-    -- верхняя панель чуть темнее/светлее
     local dark = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
     topBar.BackgroundColor3 = dark
-    -- обводка меню подстраивается
     menuStroke.Color = Color3.new(color.R * 1.4, color.G * 1.4, color.B * 1.4)
 end
 
