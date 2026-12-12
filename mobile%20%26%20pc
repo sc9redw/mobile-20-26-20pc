@@ -11,11 +11,11 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 -- ================= ЗВУК КЛИКА =================
-local CLICK_SOUND_ID = "rbxassetid://139285382807667"
+local CLICK_SOUND_ID = "rbxassetid://6895079853"
 local clickSound = Instance.new("Sound")
 clickSound.SoundId = CLICK_SOUND_ID
-clickSound.Volume = 0.35
-clickSound.PlaybackSpeed = 1.05
+clickSound.Volume = 0.5
+clickSound.PlaybackSpeed = 1
 clickSound.Parent = SoundService
 
 local function playClick()
@@ -145,6 +145,7 @@ menu.Position = UDim2.new(0.5, -300, 0.5, -200)
 menu.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 menu.BorderSizePixel = 0
 menu.Visible = false
+menu.Active = true -- ВАЖНО: позволяет перетаскивать
 menu.Parent = screenGui
 
 local menuCorner = Instance.new("UICorner")
@@ -176,10 +177,10 @@ titleText.TextSize = 14
 titleText.TextXAlignment = Enum.TextXAlignment.Left
 titleText.Parent = topBar
 
--- ================= WHAT'S NEW? (ВНУТРИ МЕНЮ) =================
+-- ================= WHAT'S NEW? =================
 local whatsNewBtn = Instance.new("TextButton")
 whatsNewBtn.Size = UDim2.new(0, 110, 0, 24)
-whatsNewBtn.Position = UDim2.new(1, -120, 0.5, -12) -- Справа в топбаре
+whatsNewBtn.Position = UDim2.new(1, -120, 0.5, -12)
 whatsNewBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
 whatsNewBtn.Text = "What's new?"
 whatsNewBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -192,8 +193,8 @@ wnbCorner.CornerRadius = UDim.new(0, 6)
 wnbCorner.Parent = whatsNewBtn
 
 local whatsNewPanel = Instance.new("Frame")
-whatsNewPanel.Size = UDim2.new(0, 200, 0, 0) -- Изначально закрыт
-whatsNewPanel.Position = UDim2.new(1, -210, 0, 45) -- Выпадает вниз
+whatsNewPanel.Size = UDim2.new(0, 200, 0, 0)
+whatsNewPanel.Position = UDim2.new(1, -210, 0, 45)
 whatsNewPanel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 whatsNewPanel.BorderSizePixel = 0
 whatsNewPanel.ClipsDescendants = true
@@ -207,7 +208,7 @@ local whatsNewText = Instance.new("TextLabel")
 whatsNewText.Size = UDim2.new(1, -20, 0, 100)
 whatsNewText.Position = UDim2.new(0, 10, 0, 5)
 whatsNewText.BackgroundTransparency = 1
-whatsNewText.Text = "- Added What's new? menu\n- Moved Murder/Sheriff text to MAIN\n- Moved Anti Click to MAIN\n- Added +5 new colors to COLOR UI"
+whatsNewText.Text = "- Changed click sound\n- Menu is draggable (hold top bar)\n- Removed Skies page\n- Settings moved to main list\n- Resize slider drag & drop\n- Added RESET size button\n- Added Hyper coil to GEARS"
 whatsNewText.TextColor3 = Color3.fromRGB(200, 200, 200)
 whatsNewText.Font = Enum.Font.GothamMedium
 whatsNewText.TextSize = 11
@@ -277,6 +278,7 @@ btnStroke.Color = Color3.fromRGB(200, 200, 200)
 btnStroke.Thickness = 2
 btnStroke.Parent = openBtn
 
+-- Перетаскивание мини-кнопки
 local draggingBtn = false
 local dragStart = nil
 local startPos = nil
@@ -298,6 +300,31 @@ UserInputService.InputChanged:Connect(function(input)
     if draggingBtn and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - dragStart
         openBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- ================= ПЕРЕТАСКИВАНИЕ МЕНЮ =================
+local draggingMenu = false
+local menuDragStart = nil
+local menuStartPos = nil
+
+topBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingMenu = true
+        menuDragStart = input.Position
+        menuStartPos = menu.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                draggingMenu = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingMenu and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - menuDragStart
+        menu.Position = UDim2.new(menuStartPos.X.Scale, menuStartPos.X.Offset + delta.X, menuStartPos.Y.Scale, menuStartPos.Y.Offset + delta.Y)
     end
 end)
 
@@ -357,10 +384,14 @@ keyBox.FocusLost:Connect(function(enter)
 end)
 
 -- ================= ЛЕВАЯ ПАНЕЛЬ =================
-local sideBar = Instance.new("Frame")
+local sideBar = Instance.new("ScrollingFrame")
 sideBar.Size = UDim2.new(0, 150, 1, -80)
 sideBar.Position = UDim2.new(0, 10, 0, 45)
 sideBar.BackgroundTransparency = 1
+sideBar.BorderSizePixel = 0
+sideBar.ScrollBarThickness = 2
+sideBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+sideBar.AutomaticCanvasSize = Enum.AutomaticSize.Y
 sideBar.Parent = menu
 
 local indicator = Instance.new("Frame")
@@ -385,12 +416,13 @@ gearBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
 gearBtn.ZIndex = 5
 gearBtn.Parent = menu
 
-local pages = {"main", "ESP", "gears", "computer", "home", "colorui", "settings"}
+-- Skies убрана, settings теперь в основном списке
+local pages = {"main", "ESP", "gears", "settings", "computer", "home", "colorui"}
 local buttons = {}
 
 local function switchPage(pageName, btn)
     TweenService:Create(indicator, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-        Position = UDim2.new(0, 0, 0, btn.AbsolutePosition.Y - sideBar.AbsolutePosition.Y)
+        Position = UDim2.new(0, 0, 0, btn.AbsolutePosition.Y - sideBar.AbsolutePosition.Y + sideBar.CanvasPosition.Y)
     }):Play()
 
     for _, p in ipairs(menu:GetDescendants()) do
@@ -402,53 +434,40 @@ local function switchPage(pageName, btn)
     if targetPage then targetPage.Visible = true end
 end
 
-local settingsBtn = Instance.new("TextButton")
-settingsBtn.Size = UDim2.new(1, 0, 0, 40)
-settingsBtn.Position = UDim2.new(0, 0, 0, 0)
-settingsBtn.BackgroundTransparency = 1
-settingsBtn.Parent = sideBar
-buttons["settings"] = settingsBtn
-settingsBtn.MouseButton1Click:Connect(function()
-    playClick()
-    switchPage("settings", gearBtn)
-    gearBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-end)
-
+-- Кнопки страниц
 for i, pageName in ipairs(pages) do
-    if pageName ~= "settings" then
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 40)
-        btn.Position = UDim2.new(0, 0, 0, (i-1)*45)
-        btn.BackgroundTransparency = 1
-        btn.Text = string.upper(pageName)
-        btn.TextColor3 = Color3.fromRGB(200, 200, 200)
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 12
-        btn.TextXAlignment = Enum.TextXAlignment.Left
-        btn.ZIndex = 2
-        btn.Parent = sideBar
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 40)
+    btn.Position = UDim2.new(0, 0, 0, (i-1)*45)
+    btn.BackgroundTransparency = 1
+    btn.Text = string.upper(pageName)
+    btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 12
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.ZIndex = 2
+    btn.Parent = sideBar
 
-        local padding = Instance.new("UIPadding")
-        padding.PaddingLeft = UDim.new(0, 10)
-        padding.Parent = btn
+    local padding = Instance.new("UIPadding")
+    padding.PaddingLeft = UDim.new(0, 10)
+    padding.Parent = btn
 
-        btn.MouseButton1Click:Connect(function()
-            playClick()
-            for _, b in pairs(buttons) do
-                if b:IsA("TextButton") then b.TextColor3 = Color3.fromRGB(200, 200, 200) end
-            end
-            btn.TextColor3 = Color3.fromRGB(0, 0, 0)
-            gearBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
-            switchPage(pageName, btn)
-        end)
-        buttons[pageName] = btn
-    end
+    btn.MouseButton1Click:Connect(function()
+        playClick()
+        for _, b in pairs(buttons) do
+            if b:IsA("TextButton") then b.TextColor3 = Color3.fromRGB(200, 200, 200) end
+        end
+        btn.TextColor3 = Color3.fromRGB(0, 0, 0)
+        gearBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        switchPage(pageName, btn)
+    end)
+    buttons[pageName] = btn
 end
 
--- Аватар и Ник внизу
+-- Аватар и Ник внизу (перенесены ниже списка)
 local userFrame = Instance.new("Frame")
 userFrame.Size = UDim2.new(1, 0, 0, 50)
-userFrame.Position = UDim2.new(0, 0, 1, -50)
+userFrame.Position = UDim2.new(0, 0, 0, (#pages + 1) * 45)
 userFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 userFrame.Parent = sideBar
 local ufCorner = Instance.new("UICorner")
@@ -586,7 +605,7 @@ local function createToggle(parent, text, yPos, func)
     end)
 end
 
--- ================= СТРАНИЦА: MAIN (С НОВЫМИ ФУНКЦИЯМИ) =================
+-- ================= СТРАНИЦА: MAIN =================
 local mainPage = Instance.new("Frame")
 mainPage.Name = "mainPage"
 mainPage.Size = UDim2.new(1, 0, 1, 0)
@@ -945,9 +964,7 @@ createToggle(mainScroll, "Old Shiftlock", 315, function(on)
     end
 end)
 
--- ================= НОВЫЕ ФУНКЦИИ НА MAIN =================
-
--- Dusk panel (original)
+-- Dusk panel
 createToggle(mainScroll, "Dusk panel (original)", 360, function(on)
     if on then
         pcall(function()
@@ -965,7 +982,7 @@ createToggle(mainScroll, "Dusck cc", 405, function(on)
     end
 end)
 
--- PRIVATE COINS 🪙
+-- PRIVATE COINS
 local privateCoinsActive = false
 local privateCoinsConn = nil
 createToggle(mainScroll, "PRIVATE COINS 🪙", 450, function(on)
@@ -997,7 +1014,7 @@ createToggle(mainScroll, "PRIVATE COINS 🪙", 450, function(on)
     end
 end)
 
--- MURDER TEXT (перенесено в MAIN)
+-- MURDER TEXT
 local murderTextConn = nil
 createToggle(mainScroll, "murder text", 495, function(on)
     if on then
@@ -1021,7 +1038,7 @@ createToggle(mainScroll, "murder text", 495, function(on)
     end
 end)
 
--- SHERIFF TEXT (перенесено в MAIN)
+-- SHERIFF TEXT
 local sheriffTextConn = nil
 createToggle(mainScroll, "sheriff text", 540, function(on)
     if on then
@@ -1045,7 +1062,7 @@ createToggle(mainScroll, "sheriff text", 540, function(on)
     end
 end)
 
--- ANTI CLICK (перенесено в MAIN)
+-- ANTI CLICK
 local antiClickConn = nil
 createToggle(mainScroll, "Anti Click", 585, function(on)
     if on then
@@ -1692,6 +1709,158 @@ createToggle(gearsScroll, "snowy gravity coil", 225, function(on)
     end
 end)
 
+-- Hyper coil
+createToggle(gearsScroll, "Hyper coil", 270, function(on)
+    if on then
+        pcall(function()
+            loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-Hypers-Imaginary-Coil-193898"))()
+        end)
+    end
+end)
+
+-- ================= СТРАНИЦА: SETTINGS =================
+local settingsPage = Instance.new("Frame")
+settingsPage.Name = "settingsPage"
+settingsPage.Size = UDim2.new(1, 0, 1, 0)
+settingsPage.BackgroundTransparency = 1
+settingsPage.Visible = false
+settingsPage.Parent = content
+
+local colorPalette = {
+    Color3.fromRGB(20, 20, 20), Color3.fromRGB(40, 20, 20), Color3.fromRGB(60, 20, 20),
+    Color3.fromRGB(20, 40, 20), Color3.fromRGB(20, 60, 20), Color3.fromRGB(20, 40, 40),
+    Color3.fromRGB(20, 20, 40), Color3.fromRGB(20, 20, 60), Color3.fromRGB(40, 20, 40),
+    Color3.fromRGB(60, 20, 60), Color3.fromRGB(40, 40, 40), Color3.fromRGB(60, 60, 60),
+    Color3.fromRGB(30, 30, 40), Color3.fromRGB(40, 40, 60), Color3.fromRGB(60, 40, 20),
+    Color3.fromRGB(60, 60, 20), Color3.fromRGB(20, 60, 60), Color3.fromRGB(60, 20, 40),
+    Color3.fromRGB(80, 20, 20), Color3.fromRGB(20, 80, 20)
+}
+
+local colorScroll = Instance.new("ScrollingFrame")
+colorScroll.Size = UDim2.new(1, 0, 0, 150)
+colorScroll.BackgroundTransparency = 1
+colorScroll.BorderSizePixel = 0
+colorScroll.ScrollBarThickness = 4
+colorScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+colorScroll.Parent = settingsPage
+
+local colorGrid = Instance.new("UIGridLayout")
+colorGrid.CellSize = UDim2.new(0, 30, 0, 30)
+colorGrid.CellPadding = UDim2.new(0, 5, 0, 5)
+colorGrid.SortOrder = Enum.SortOrder.LayoutOrder
+colorGrid.Parent = colorScroll
+
+for i, color in ipairs(colorPalette) do
+    local colorBtn = Instance.new("TextButton")
+    colorBtn.Size = UDim2.new(0, 30, 0, 30)
+    colorBtn.BackgroundColor3 = color
+    colorBtn.Text = ""
+    colorBtn.Parent = colorScroll
+    local cbCorner = Instance.new("UICorner")
+    cbCorner.CornerRadius = UDim.new(0, 6)
+    cbCorner.Parent = colorBtn
+
+    colorBtn.MouseButton1Click:Connect(function()
+        playClick()
+        menu.BackgroundColor3 = color
+        topBar.BackgroundColor3 = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
+    end)
+end
+
+-- Изменение размера (Drag & Drop)
+local resizeLabel = Instance.new("TextLabel")
+resizeLabel.Size = UDim2.new(1, 0, 0, 20)
+resizeLabel.Position = UDim2.new(0, 0, 0, 160)
+resizeLabel.BackgroundTransparency = 1
+resizeLabel.Text = "Размер меню:"
+resizeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+resizeLabel.Font = Enum.Font.GothamBold
+resizeLabel.TextSize = 13
+resizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+resizeLabel.Parent = settingsPage
+
+-- Кнопка сброса размера
+local resetSizeBtn = Instance.new("TextButton")
+resetSizeBtn.Size = UDim2.new(0, 60, 0, 20)
+resetSizeBtn.Position = UDim2.new(1, -60, 0, 160)
+resetSizeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+resetSizeBtn.Text = "RESET"
+resetSizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+resetSizeBtn.Font = Enum.Font.GothamBold
+resetSizeBtn.TextSize = 11
+resetSizeBtn.BorderSizePixel = 0
+resetSizeBtn.Parent = settingsPage
+local rsbCorner = Instance.new("UICorner")
+rsbCorner.CornerRadius = UDim.new(0, 4)
+rsbCorner.Parent = resetSizeBtn
+
+resetSizeBtn.MouseButton1Click:Connect(function()
+    playClick()
+    menu.Size = UDim2.new(0, 600, 0, 400)
+    -- Сброс ползунка
+    resizeFill.Size = UDim2.new(0.5, 0, 1, 0)
+    resizeBtn.Position = UDim2.new(0.5, -10, 0.5, -10)
+end)
+
+-- Ползунок
+local resizeFrame = Instance.new("Frame")
+resizeFrame.Size = UDim2.new(1, -20, 0, 20)
+resizeFrame.Position = UDim2.new(0, 10, 0, 185)
+resizeFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+resizeFrame.BorderSizePixel = 0
+resizeFrame.Parent = settingsPage
+local rfCorner = Instance.new("UICorner")
+rfCorner.CornerRadius = UDim.new(0, 4)
+rfCorner.Parent = resizeFrame
+
+local resizeFill = Instance.new("Frame")
+resizeFill.Size = UDim2.new(0.5, 0, 1, 0)
+resizeFill.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+resizeFill.BorderSizePixel = 0
+resizeFill.Parent = resizeFrame
+local rfFillCorner = Instance.new("UICorner")
+rfFillCorner.CornerRadius = UDim.new(0, 4)
+rfFillCorner.Parent = resizeFill
+
+local resizeBtn = Instance.new("TextButton")
+resizeBtn.Size = UDim2.new(0, 20, 0, 20)
+resizeBtn.Position = UDim2.new(0.5, -10, 0.5, -10)
+resizeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+resizeBtn.Text = ""
+resizeBtn.BorderSizePixel = 0
+resizeBtn.Parent = resizeFrame
+local rbCorner = Instance.new("UICorner")
+rbCorner.CornerRadius = UDim.new(1, 0)
+rbCorner.Parent = resizeBtn
+
+local isResizing = false
+local resizeConnection
+
+resizeBtn.MouseButton1Down:Connect(function()
+    playClick()
+    isResizing = true
+    resizeConnection = UserInputService.InputChanged:Connect(function(input)
+        if isResizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local relativeX = (input.Position.X - resizeFrame.AbsolutePosition.X) / resizeFrame.AbsoluteSize.X
+            relativeX = math.clamp(relativeX, 0.2, 1)
+            
+            resizeFill.Size = UDim2.new(relativeX, 0, 1, 0)
+            resizeBtn.Position = UDim2.new(relativeX, -10, 0.5, -10)
+            
+            local newWidth = 400 + (relativeX * 400)
+            local newHeight = newWidth / 1.5
+            menu.Size = UDim2.new(0, newWidth, 0, newHeight)
+        end
+    end)
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        isResizing = false
+        if resizeConnection then resizeConnection:Disconnect(); resizeConnection = nil end
+    end
+end)
+
 -- ================= СТРАНИЦА: COMPUTER =================
 local computerPage = Instance.new("Frame")
 computerPage.Name = "computerPage"
@@ -1762,9 +1931,7 @@ colorUIGrid.CellPadding = UDim2.new(0, 6, 0, 6)
 colorUIGrid.SortOrder = Enum.SortOrder.LayoutOrder
 colorUIGrid.Parent = colorUIScroll
 
--- 29 ЦВЕТОВ (24 предыдущих + 5 новых)
 local colorUIList = {
-    -- Базовые темные
     Color3.fromRGB(20, 20, 20), Color3.fromRGB(35, 15, 25),
     Color3.fromRGB(25, 15, 35), Color3.fromRGB(15, 20, 40),
     Color3.fromRGB(15, 35, 25), Color3.fromRGB(40, 25, 15),
@@ -1772,19 +1939,15 @@ local colorUIList = {
     Color3.fromRGB(30, 30, 45), Color3.fromRGB(50, 20, 40),
     Color3.fromRGB(60, 30, 20), Color3.fromRGB(20, 50, 30),
     Color3.fromRGB(20, 30, 60), Color3.fromRGB(50, 40, 15),
-    Color3.fromRGB(15, 15, 15), -- Black
-    -- Яркие
+    Color3.fromRGB(15, 15, 15),
     Color3.fromRGB(220, 220, 220), Color3.fromRGB(255, 100, 150),
     Color3.fromRGB(150, 100, 255), Color3.fromRGB(100, 200, 255),
     Color3.fromRGB(100, 255, 180), Color3.fromRGB(255, 180, 100),
     Color3.fromRGB(255, 80, 80), Color3.fromRGB(80, 255, 80),
     Color3.fromRGB(255, 255, 100),
-    -- 5 НОВЫХ ЦВЕТОВ
-    Color3.fromRGB(255, 140, 0),   -- Оранжевый
-    Color3.fromRGB(0, 255, 255),   -- Циан
-    Color3.fromRGB(138, 43, 226),  -- Сине-фиолетовый
-    Color3.fromRGB(255, 20, 147),  -- Глубокий розовый
-    Color3.fromRGB(50, 205, 50)    -- Лаймово-зеленый
+    Color3.fromRGB(255, 140, 0),   Color3.fromRGB(0, 255, 255),
+    Color3.fromRGB(138, 43, 226),  Color3.fromRGB(255, 20, 147),
+    Color3.fromRGB(50, 205, 50)
 }
 
 local function applyColorUI(color)
@@ -1816,121 +1979,6 @@ for i, color in ipairs(colorUIList) do
         applyColorUI(color)
     end)
 end
-
--- ================= СТРАНИЦА: SETTINGS =================
-local settingsPage = Instance.new("Frame")
-settingsPage.Name = "settingsPage"
-settingsPage.Size = UDim2.new(1, 0, 1, 0)
-settingsPage.BackgroundTransparency = 1
-settingsPage.Visible = false
-settingsPage.Parent = content
-
-local colorPalette = {
-    Color3.fromRGB(20, 20, 20), Color3.fromRGB(40, 20, 20), Color3.fromRGB(60, 20, 20),
-    Color3.fromRGB(20, 40, 20), Color3.fromRGB(20, 60, 20), Color3.fromRGB(20, 40, 40),
-    Color3.fromRGB(20, 20, 40), Color3.fromRGB(20, 20, 60), Color3.fromRGB(40, 20, 40),
-    Color3.fromRGB(60, 20, 60), Color3.fromRGB(40, 40, 40), Color3.fromRGB(60, 60, 60),
-    Color3.fromRGB(30, 30, 40), Color3.fromRGB(40, 40, 60), Color3.fromRGB(60, 40, 20),
-    Color3.fromRGB(60, 60, 20), Color3.fromRGB(20, 60, 60), Color3.fromRGB(60, 20, 40),
-    Color3.fromRGB(80, 20, 20), Color3.fromRGB(20, 80, 20)
-}
-
-local colorScroll = Instance.new("ScrollingFrame")
-colorScroll.Size = UDim2.new(1, 0, 0, 150)
-colorScroll.BackgroundTransparency = 1
-colorScroll.BorderSizePixel = 0
-colorScroll.ScrollBarThickness = 4
-colorScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-colorScroll.Parent = settingsPage
-
-local colorGrid = Instance.new("UIGridLayout")
-colorGrid.CellSize = UDim2.new(0, 30, 0, 30)
-colorGrid.CellPadding = UDim2.new(0, 5, 0, 5)
-colorGrid.SortOrder = Enum.SortOrder.LayoutOrder
-colorGrid.Parent = colorScroll
-
-for i, color in ipairs(colorPalette) do
-    local colorBtn = Instance.new("TextButton")
-    colorBtn.Size = UDim2.new(0, 30, 0, 30)
-    colorBtn.BackgroundColor3 = color
-    colorBtn.Text = ""
-    colorBtn.Parent = colorScroll
-    local cbCorner = Instance.new("UICorner")
-    cbCorner.CornerRadius = UDim.new(0, 6)
-    cbCorner.Parent = colorBtn
-
-    colorBtn.MouseButton1Click:Connect(function()
-        playClick()
-        menu.BackgroundColor3 = color
-        topBar.BackgroundColor3 = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
-    end)
-end
-
--- Изменение размера
-local resizeLabel = Instance.new("TextLabel")
-resizeLabel.Size = UDim2.new(1, 0, 0, 20)
-resizeLabel.Position = UDim2.new(0, 0, 0, 160)
-resizeLabel.BackgroundTransparency = 1
-resizeLabel.Text = "Размер меню:"
-resizeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-resizeLabel.Font = Enum.Font.GothamBold
-resizeLabel.TextSize = 13
-resizeLabel.TextXAlignment = Enum.TextXAlignment.Left
-resizeLabel.Parent = settingsPage
-
-local resizeFrame = Instance.new("Frame")
-resizeFrame.Size = UDim2.new(1, -20, 0, 20)
-resizeFrame.Position = UDim2.new(0, 10, 0, 185)
-resizeFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-resizeFrame.BorderSizePixel = 0
-resizeFrame.Parent = settingsPage
-local rfCorner = Instance.new("UICorner")
-rfCorner.CornerRadius = UDim.new(0, 4)
-rfCorner.Parent = resizeFrame
-
-local resizeFill = Instance.new("Frame")
-resizeFill.Size = UDim2.new(0.5, 0, 1, 0)
-resizeFill.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-resizeFill.BorderSizePixel = 0
-resizeFill.Parent = resizeFrame
-local rfFillCorner = Instance.new("UICorner")
-rfFillCorner.CornerRadius = UDim.new(0, 4)
-rfFillCorner.Parent = resizeFill
-
-local resizeBtn = Instance.new("TextButton")
-resizeBtn.Size = UDim2.new(0, 20, 0, 20)
-resizeBtn.Position = UDim2.new(0.5, -10, 0.5, -10)
-resizeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-resizeBtn.Text = ""
-resizeBtn.Parent = resizeFrame
-local rbCorner = Instance.new("UICorner")
-rbCorner.CornerRadius = UDim.new(1, 0)
-rbCorner.Parent = resizeBtn
-
-local isResizing = false
-local resizeConnection
-
-resizeBtn.MouseButton1Down:Connect(function()
-    playClick()
-    isResizing = true
-    resizeConnection = UserInputService.InputChanged:Connect(function(input)
-        if isResizing and input.UserInputType == Enum.UserInputType.MouseMovement then
-            local relativeX = (input.Position.X - resizeFrame.AbsolutePosition.X) / resizeFrame.AbsoluteSize.X
-            relativeX = math.clamp(relativeX, 0, 1)
-            resizeFill.Size = UDim2.new(relativeX, 0, 1, 0)
-            local newWidth = 400 + (relativeX * 400)
-            local newHeight = newWidth / 1.5
-            menu.Size = UDim2.new(0, newWidth, 0, newHeight)
-        end
-    end)
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        isResizing = false
-        if resizeConnection then resizeConnection:Disconnect(); resizeConnection = nil end
-    end
-end)
 
 -- ================= ОТКРЫТИЕ МЕНЮ =================
 openBtn.MouseButton1Click:Connect(function()
